@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "transparent",
     justifyContent: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 12,
     paddingBottom: 45,
   },
 
@@ -161,17 +161,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
+titleRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 9,
+  marginTop: -60,
+},
 
   title: {
     fontFamily: "Poppins_700Bold",
     fontSize: 34,
-    marginTop: -60,
     color: "#B8F3FF",
     textShadowColor: "#0069A8",
     textShadowOffset: {

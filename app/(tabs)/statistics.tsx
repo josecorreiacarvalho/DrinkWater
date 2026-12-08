@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     alignItems: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingTop: 80,
     paddingBottom: 110,
   },

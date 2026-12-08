@@ -49,8 +49,9 @@ export default function TabLayout() {
           tabBarStyle: {
             position: "absolute",
             bottom: 8,
-            left: 12,
-            right: 12,
+            left: 0,
+            right: 0,
+            marginHorizontal: 12,
             height: 64,
             backgroundColor: "rgba(2, 14, 32, 0.25)",
             borderWidth: 1,
@@ -108,7 +109,7 @@ export default function TabLayout() {
             tabBarIcon: ({ focused }) => (
               <TabIcon focused={focused}>
                 <Ionicons
-                  name="home-outline"
+                  name="water-outline"
                   size={26}
                   color={focused ? ACTIVE_COLOR : INACTIVE_COLOR}
                 />

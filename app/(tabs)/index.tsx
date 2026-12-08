@@ -407,6 +407,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
+    paddingHorizontal: 12,
     paddingBottom: 65,
   },
 
@@ -425,7 +426,8 @@ const styles = StyleSheet.create({
   },
 
   hydrationCard: {
-    width: "85%",
+    width: "100%",
+    minHeight: 180,
     backgroundColor: "rgba(2, 14, 32, 0.40)",
     borderWidth: 1,
     borderColor: "rgba(103, 223, 255, 0.70)",
@@ -433,8 +435,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 15,
     alignItems: "center",
+    justifyContent: "center",
     marginBottom: 18,
-    marginTop: 10,
+    marginTop: 50,
   },
 
   hydrationHeading: {
@@ -498,6 +501,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
+    width: "100%",
     backgroundColor: "rgba(2, 132, 199, 0.50)",
     borderWidth: 1,
     borderColor: "#67DFFF",
@@ -518,6 +522,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    width: "100%",
     backgroundColor: "rgba(2, 14, 32, 0.40)",
     borderWidth: 1,
     borderColor: "rgba(103, 223, 255, 0.55)",
@@ -535,7 +540,7 @@ const styles = StyleSheet.create({
 
   historyCard: {
     backgroundColor: "rgba(2, 14, 32, 0.35)",
-    width: "85%",
+    width: "100%",
     borderRadius: 20,
     borderWidth: 1,
     borderColor: "rgba(103, 223, 255, 0.75)",
