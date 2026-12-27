@@ -29,9 +29,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/drinkwater-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain"
+          "dark": {
+            "backgroundColor": "#FFFFFF"
+          }
         }
       ]
     ],

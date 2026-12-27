@@ -3,6 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import {
   AppState,
+  Modal,
+  TextInput,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,6 +29,10 @@ type WaterEntry = {
 };
 
 export default function HomeScreen() {
+  const [quantity, setQuantity] = useState(250);
+  const [showQuantity, setShowQuantity] = useState(false);
+  const [customQuantity, setCustomQuantity] = useState("");
+  const [quantityError, setQuantityError] = useState("");
   const [water, setWater] = useState(0);
   const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
   const { goal } = useGoal();
@@ -44,6 +50,12 @@ export default function HomeScreen() {
   useEffect(() => {
     async function loadWater() {
       try {
+        const savedQuantity = Number(
+          await AsyncStorage.getItem("@DrinkWater:quantity"),
+        );
+        if (Number.isSafeInteger(savedQuantity) && savedQuantity > 0) {
+          setQuantity(savedQuantity);
+        }
         const savedWater = await AsyncStorage.getItem("@DrinkWater:water");
         const savedDate = await AsyncStorage.getItem("@DrinkWater:date");
         const savedEntries = await AsyncStorage.getItem(
@@ -251,7 +263,9 @@ export default function HomeScreen() {
 
     if (updatedEntries.length === waterEntries.length) return;
 
-    const updatedWater = Math.max(waterRef.current - 250, 0);
+    const deletedEntry = waterEntries.find((entry) => entry.id === id);
+    if (!deletedEntry) return;
+    const updatedWater = Math.max(waterRef.current - deletedEntry.amount, 0);
 
     try {
       await AsyncStorage.multiSet([
@@ -263,11 +277,18 @@ export default function HomeScreen() {
       waterRef.current = updatedWater;
       setWater(updatedWater);
 
-      showCustomToast("🗑️ Registro de 250 ml excluído!");
+      showCustomToast(`🗑️ Registro de ${deletedEntry.amount} ml excluído!`);
     } catch (error) {
       console.log("Erro ao excluir registro:", error);
       showCustomToast("Não foi possível excluir o registro.");
     }
+  };
+
+  const selectQuantity = (value: number) => {
+    setQuantity(value);
+    AsyncStorage.setItem("@DrinkWater:quantity", String(value)).catch(() => {
+      showCustomToast("Não foi possível salvar a quantidade.");
+    });
   };
 
   const handleWater = () => {
@@ -278,7 +299,7 @@ export default function HomeScreen() {
       return;
     }
 
-    const newWater = waterRef.current + 250;
+    const newWater = waterRef.current + quantity;
     waterRef.current = newWater;
     setWater(newWater);
 
@@ -286,7 +307,7 @@ export default function HomeScreen() {
 
     const newEntry: WaterEntry = {
       id: `${now.getTime()}-${Math.random()}`,
-      amount: 250,
+      amount: quantity,
       time: now.toLocaleTimeString("pt-BR", {
         hour: "2-digit",
         minute: "2-digit",
@@ -309,79 +330,136 @@ export default function HomeScreen() {
     if (newWater >= goal) {
       showCustomToast("🎉💧 Você atingiu sua meta de água!");
     } else {
-      showCustomToast("💧 Você bebeu 250ml de água");
+      showCustomToast(`💧 Você bebeu ${quantity} ml de água`);
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>DrinkWater 💧</Text>
-
-      <View style={styles.hydrationCard}>
-        <View style={styles.hydrationHeading}>
-          <Ionicons name="water-outline" size={18} color="#67E8FF" />
-          <Text style={styles.hydrationTitle}>Minha hidratação</Text>
-        </View>
-
-        <Text style={styles.water}>
-          {water.toLocaleString("pt-BR")} / {goal.toLocaleString("pt-BR")} ml
-        </Text>
-
-        <View style={styles.progressContainer}>
-          <View style={[styles.progressBar, { width: `${progress}%` }]} />
-        </View>
-
-        <Text style={styles.progressText}>
-          {Math.round(progress)}% da meta diária
-        </Text>
-
-        <Text style={styles.remainingText}>
-          {water >= goal
-            ? "🎉 Parabéns! Meta diária alcançada!"
-            : `💧 Faltam ${(goal - water).toLocaleString("pt-BR")} ml para sua meta!`}
-        </Text>
-      </View>
-
-      <Pressable style={styles.button} onPress={handleWater} disabled={!loaded}>
-        <Ionicons name="water-outline" size={20} color="#FFFFFF" />
-        <Text style={styles.buttonText}>Beber Água</Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.resetButton}
-        onPress={() => setShowResetAlert(true)}
-        disabled={!loaded}
+      <ScrollView
+        style={styles.pageScroll}
+        contentContainerStyle={styles.pageContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <Ionicons name="refresh-outline" size={18} color="#FFFFFF" />
-        <Text style={styles.resetButtonText}>Zerar água</Text>
-      </Pressable>
+        <Text style={styles.title}>DrinkWater 💧</Text>
 
-      <View style={styles.historyCard}>
-        <Text style={styles.historyTitle}>💧 Consumo de hoje</Text>
+        <View style={styles.hydrationCard}>
+          <View style={styles.hydrationHeading}>
+            <Ionicons name="water-outline" size={18} color="#67E8FF" />
+            <Text style={styles.hydrationTitle}>Minha hidratação</Text>
+          </View>
 
-        {waterEntries.length === 0 ? (
-          <Text style={styles.historyEmpty}>Nenhum copo registrado hoje.</Text>
-        ) : (
-          <ScrollView style={styles.historyList} nestedScrollEnabled>
-            {waterEntries.map((entry) => (
-              <View key={entry.id} style={styles.historyItem}>
-                <Text style={styles.historyAmount}>💧 {entry.amount} ml</Text>
+          <Text style={styles.water}>
+            {water.toLocaleString("pt-BR")} / {goal.toLocaleString("pt-BR")} ml
+          </Text>
 
-                <View style={styles.historyActions}>
-                  <Text style={styles.historyTime}>{entry.time}</Text>
+          <View style={styles.progressContainer}>
+            <View style={[styles.progressBar, { width: `${progress}%` }]} />
+          </View>
 
-                  <Pressable
-                    onPress={() => handleDeleteEntry(entry.id)}
-                    hitSlop={10}
-                  >
-                    <Ionicons name="trash-outline" size={20} color="#FFB4B4" />
-                  </Pressable>
-                </View>
-              </View>
+          <Text style={styles.progressText}>
+            {Math.round(progress)}% da meta diária
+          </Text>
+
+          <Text style={styles.remainingText}>
+            {water >= goal
+              ? "🎉 Parabéns! Meta diária alcançada!"
+              : `💧 Faltam ${(goal - water).toLocaleString("pt-BR")} ml para sua meta!`}
+          </Text>
+        </View>
+
+        <View style={styles.quantityCard}>
+          <Text style={styles.quantityTitle}>Quantidade de água</Text>
+          <View style={styles.quantityGrid}>
+            {[150, 200, 250, 300, 500].map((value) => (
+              <Pressable
+                key={value}
+                disabled={!loaded}
+                accessibilityRole="button"
+                accessibilityState={{ selected: quantity === value }}
+                onPress={() => selectQuantity(value)}
+                style={[
+                  styles.quantityOption,
+                  quantity === value && styles.quantitySelected,
+                ]}
+              >
+                <Text style={styles.quantityText}>{value} ml</Text>
+              </Pressable>
             ))}
-          </ScrollView>
-        )}
-      </View>
+            <Pressable
+              disabled={!loaded}
+              onPress={() => {
+                setCustomQuantity(String(quantity));
+                setQuantityError("");
+                setShowQuantity(true);
+              }}
+              style={[
+                styles.quantityOption,
+                ![150, 200, 250, 300, 500].includes(quantity) &&
+                  styles.quantitySelected,
+              ]}
+            >
+              <Text style={styles.quantityText}>
+                {![150, 200, 250, 300, 500].includes(quantity)
+                  ? `${quantity} ml`
+                  : "Outra"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <Pressable
+          style={styles.button}
+          onPress={handleWater}
+          disabled={!loaded}
+        >
+          <Ionicons name="water-outline" size={20} color="#FFFFFF" />
+          <Text style={styles.buttonText}>Beber Água · {quantity} ml</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.resetButton}
+          onPress={() => setShowResetAlert(true)}
+          disabled={!loaded}
+        >
+          <Ionicons name="refresh-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.resetButtonText}>Zerar água</Text>
+        </Pressable>
+
+        <View style={styles.historyCard}>
+          <Text style={styles.historyTitle}>💧 Consumo de hoje</Text>
+
+          {waterEntries.length === 0 ? (
+            <Text style={styles.historyEmpty}>
+              Nenhum copo registrado hoje.
+            </Text>
+          ) : (
+            <ScrollView style={styles.historyList} nestedScrollEnabled>
+              {waterEntries.map((entry) => (
+                <View key={entry.id} style={styles.historyItem}>
+                  <Text style={styles.historyAmount}>💧 {entry.amount} ml</Text>
+
+                  <View style={styles.historyActions}>
+                    <Text style={styles.historyTime}>{entry.time}</Text>
+
+                    <Pressable
+                      onPress={() => handleDeleteEntry(entry.id)}
+                      hitSlop={10}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={20}
+                        color="#FFB4B4"
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </ScrollView>
 
       <CustomAlert
         visible={showResetAlert}
@@ -390,7 +468,63 @@ export default function HomeScreen() {
         onClose={() => setShowResetAlert(false)}
         onConfirm={handleResetWater}
         confirmText="Zerar"
+        destructive
       />
+
+      <Modal
+        visible={showQuantity}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowQuantity(false)}
+      >
+        <View style={styles.quantityOverlay}>
+          <View style={styles.quantityDialog}>
+            <Text style={styles.quantityTitle}>Quantidade personalizada</Text>
+            <TextInput
+              style={styles.quantityInput}
+              value={customQuantity}
+              onChangeText={(value) => {
+                setCustomQuantity(value);
+                setQuantityError("");
+              }}
+              keyboardType="number-pad"
+              maxLength={5}
+              placeholder="Quantidade em ml"
+              placeholderTextColor="#B8F3FF"
+              accessibilityLabel="Quantidade em ml"
+            />
+            {!!quantityError && (
+              <Text style={styles.quantityError}>{quantityError}</Text>
+            )}
+            <View style={styles.dialogButtons}>
+              <Pressable
+                style={styles.dialogButton}
+                onPress={() => setShowQuantity(false)}
+              >
+                <Text style={styles.quantityText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.dialogButton, styles.quantitySelected]}
+                onPress={() => {
+                  const value = Number(customQuantity);
+                  if (
+                    !/^\d+$/.test(customQuantity) ||
+                    !Number.isSafeInteger(value) ||
+                    value <= 0
+                  ) {
+                    setQuantityError("Informe uma quantidade válida em ml.");
+                    return;
+                  }
+                  selectQuantity(value);
+                  setShowQuantity(false);
+                }}
+              >
+                <Text style={styles.quantityText}>Salvar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {showToast && (
         <View style={styles.toast}>
@@ -408,7 +542,97 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "transparent",
     paddingHorizontal: 12,
-    paddingBottom: 65,
+    paddingBottom: 0,
+  },
+
+  pageScroll: { width: "100%", flex: 1 },
+  pageContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 100,
+    paddingBottom: 110,
+  },
+  quantityCard: {
+    width: "100%",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(103, 223, 255, 0.65)",
+    backgroundColor: "rgba(2, 14, 32, 0.40)",
+    padding: 10,
+  },
+  quantityTitle: {
+    fontFamily: "Poppins_600SemiBold",
+    color: "#E0F7FF",
+    fontSize: 14,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  quantityGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 6,
+  },
+  quantityOption: {
+    width: "32%",
+    minHeight: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(103, 223, 255, 0.45)",
+    backgroundColor: "rgba(2, 14, 32, 0.40)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantitySelected: { backgroundColor: "#087FA5", borderColor: "#67DFFF" },
+  quantityText: {
+    fontFamily: "Poppins_600SemiBold",
+    color: "#FFFFFF",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  quantityOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "rgba(0, 12, 24, 0.45)",
+  },
+  quantityDialog: {
+    width: "100%",
+    maxWidth: 380,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#67DFFF",
+    backgroundColor: "rgba(5, 48, 68, 0.95)",
+    padding: 22,
+  },
+  quantityInput: {
+    borderWidth: 1,
+    borderColor: "#67DFFF",
+    borderRadius: 12,
+    padding: 12,
+    color: "#FFFFFF",
+    fontFamily: "Poppins_400Regular",
+    fontSize: 18,
+    textAlign: "center",
+    marginVertical: 10,
+  },
+  quantityError: {
+    color: "#FFB4B4",
+    fontFamily: "Poppins_400Regular",
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  dialogButtons: { flexDirection: "row", gap: 10 },
+  dialogButton: {
+    flex: 1,
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: "#67DFFF",
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   title: {
@@ -416,7 +640,7 @@ const styles = StyleSheet.create({
     fontSize: 34,
     color: "#B8F3FF",
     marginBottom: 15,
-    marginTop: -20,
+    marginTop: 0,
     textShadowColor: "#0069A8",
     textShadowOffset: {
       width: 3,
@@ -437,7 +661,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
-    marginTop: 50,
+    marginTop: 12,
   },
 
   hydrationHeading: {
@@ -508,7 +732,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 26,
     borderRadius: 16,
-    marginTop: 18,
+    marginTop: 12,
   },
 
   buttonText: {
@@ -529,7 +753,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 23,
     borderRadius: 16,
-    marginTop: 20,
+    marginTop: 12,
   },
 
   resetButtonText: {
@@ -545,7 +769,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(103, 223, 255, 0.75)",
     padding: 16,
-    marginTop: 38,
+    marginTop: 16,
   },
 
   historyTitle: {

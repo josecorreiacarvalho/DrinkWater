@@ -1,7 +1,6 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import {
-  Alert,
   Text,
   View,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 import { useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
+import CustomAlert from "../../components/CustomAlert";
 
 type WaterEntry = {
   id: string;
@@ -35,6 +35,13 @@ export default function HistoryScreen() {
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const [alerta, setAlerta] = useState<{
+  title: string;
+  message: string;
+  confirmText?: string;
+  destructive?: boolean;
+  onConfirm?: () => void;
+} | null>(null);
 
   const loadHistory = useCallback(async () => {
     const values = await AsyncStorage.multiGet([HISTORY, ENTRIES]);
@@ -68,10 +75,10 @@ export default function HistoryScreen() {
         })
         .catch(() => {
           if (active) {
-            Alert.alert(
-              "Erro",
-              "Não foi possível carregar o histórico."
-            );
+            setAlerta({
+  title: "Erro",
+  message: "Não foi possível carregar o histórico.",
+});
           }
         });
 
@@ -117,10 +124,10 @@ export default function HistoryScreen() {
         previous === date ? null : previous
       );
     } catch {
-      Alert.alert(
-        "Erro",
-        "Não foi possível excluir o dia. Tente novamente."
-      );
+  setAlerta({
+  title: "Erro",
+  message: "Não foi possível excluir o dia. Tente novamente.",
+});
     } finally {
       lock.current = false;
       setBusy(false);
@@ -128,19 +135,17 @@ export default function HistoryScreen() {
   }
 
   function confirmDelete(item: HistoryItem) {
-    Alert.alert(
-      "Excluir este dia?",
-      `Apagar o consumo de ${formatDate(item.date)} e seus horários? As estatísticas serão recalculadas. Esta ação não pode ser desfeita.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: () => void deleteDay(item.date),
-        },
-      ]
-    );
-  }
+  setAlerta({
+    title: "Excluir este dia?",
+    message: `Apagar o consumo de ${formatDate(item.date)} e seus horários? As estatísticas serão recalculadas. Esta ação não pode ser desfeita.`,
+    confirmText: "Excluir",
+    destructive: true,
+    onConfirm: () => {
+      setAlerta(null);
+      void deleteDay(item.date);
+    },
+  });
+}
 
   return (
     <View style={styles.container}>
@@ -270,6 +275,15 @@ export default function HistoryScreen() {
           );
         }}
       />
+      <CustomAlert
+  visible={alerta !== null}
+  title={alerta?.title ?? ""}
+  message={alerta?.message ?? ""}
+  confirmText={alerta?.confirmText}
+  destructive={alerta?.destructive}
+  onConfirm={alerta?.onConfirm}
+  onClose={() => setAlerta(null)}
+/>
     </View>
   );
 }
