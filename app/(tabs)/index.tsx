@@ -336,12 +336,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView
-        style={styles.pageScroll}
-        contentContainerStyle={styles.pageContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <View style={styles.pageContent}>
         <Text style={styles.title}>DrinkWater 💧</Text>
 
         <View style={styles.hydrationCard}>
@@ -459,7 +454,7 @@ export default function HomeScreen() {
             </ScrollView>
           )}
         </View>
-      </ScrollView>
+      </View>
 
       <CustomAlert
         visible={showResetAlert}
@@ -545,9 +540,9 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
 
-  pageScroll: { width: "100%", flex: 1 },
   pageContent: {
-    flexGrow: 1,
+    width: "100%",
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingTop: 100,
