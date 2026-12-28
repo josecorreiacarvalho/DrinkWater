@@ -430,7 +430,12 @@ export default function HomeScreen() {
               Nenhum copo registrado hoje.
             </Text>
           ) : (
-            <ScrollView style={styles.historyList} nestedScrollEnabled>
+            <ScrollView
+  style={styles.historyList}
+  contentContainerStyle={{ paddingBottom: 12 }}
+  showsVerticalScrollIndicator={false}
+  nestedScrollEnabled
+>
               {waterEntries.map((entry) => (
                 <View key={entry.id} style={styles.historyItem}>
                   <Text style={styles.historyAmount}>💧 {entry.amount} ml</Text>
@@ -543,11 +548,12 @@ const styles = StyleSheet.create({
   pageContent: {
     width: "100%",
     flex: 1,
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
-    paddingTop: 100,
-    paddingBottom: 110,
+    paddingTop: 24,
+    paddingBottom: 84,
   },
+
   quantityCard: {
     width: "100%",
     borderRadius: 18,
@@ -636,6 +642,7 @@ const styles = StyleSheet.create({
     color: "#B8F3FF",
     marginBottom: 15,
     marginTop: 0,
+    transform: [{ translateY: 20 }],
     textShadowColor: "#0069A8",
     textShadowOffset: {
       width: 3,
@@ -657,6 +664,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 18,
     marginTop: 12,
+    transform: [{ translateY: 10 }],
   },
 
   hydrationHeading: {
@@ -765,13 +773,17 @@ const styles = StyleSheet.create({
     borderColor: "rgba(103, 223, 255, 0.75)",
     padding: 16,
     marginTop: 16,
+    paddingBottom: 8,
+    flexShrink: 1,
+    minHeight: 0,
+    overflow: "hidden",
   },
 
   historyTitle: {
     fontFamily: "Poppins_600SemiBold",
     color: "#FFFFFF",
     fontSize: 17,
-    marginBottom: 12,
+    marginBottom: 4,
     textAlign: "center",
   },
 
@@ -783,7 +795,10 @@ const styles = StyleSheet.create({
   },
 
   historyList: {
-    maxHeight: 160,
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0,
+    maxHeight: 220,
   },
 
   historyItem: {
